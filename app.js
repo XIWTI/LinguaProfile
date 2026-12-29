@@ -93,7 +93,7 @@ function chart(values, demo = false) {
   };
   const vertices = radius => values.map((_, index) => point(index, radius).join(',')).join(' ');
   const shape = values.map((value, index) => point(index, value * 1.16).join(',')).join(' ');
-  return '<svg class="radar" viewBox="0 0 470 315" role="' + (demo ? 'img' : 'group') + '" aria-label="' +
+  return '<svg class="radar" viewBox="' + (demo ? '30 22 410 276' : '0 0 470 315') + '" role="' + (demo ? 'img' : 'group') + '" aria-label="' +
     (demo ? 'Схематичный пример лепестковой диаграммы' : 'Лепестковая диаграмма вкладов') + '">' +
     [29, 58, 87, 116].map(radius => '<polygon class="gridline" points="' + vertices(radius) + '"/>').join('') +
     values.map((_, index) => {
@@ -114,33 +114,46 @@ function chart(values, demo = false) {
 
 function home() {
   const active = state && !state.completed;
+  const profile = state?.completed ? readProfile(state) : null;
+  const values = profile ? profile.ranked.map(factor => factor.support) : [80, 75, 59, 89, 70, 68];
+  const mapTitle = profile ? 'Вклад факторов в ваш индекс готовности' : 'Пример языкового профиля';
   return `
-    <section class="hero">
+    <section class="hero" data-enter>
+      <div class="wrap panorama">
       <div class="hero-copy">
-        <h1>Ваш языковой<br>профиль<span>.</span></h1>
-        <p>Узнайте, какие привычки помогают вам учить иностранный язык и с чего начать, чтобы заниматься увереннее.</p>
+        <h1>Ваш языковой<br>профиль</h1>
+        <p>Узнайте, что помогает вам учить иностранный язык, и получите личный план занятий на 30 дней.</p>
+        <div class="facts"><span>${icon('list')}36 утверждений</span><span>${icon('clock')}7–10 минут</span></div>
         <div class="actions">
           <a class="button primary" href="${state?.completed ? '#results' : '#test'}">${state?.completed ? 'Открыть результаты' : active ? 'Продолжить тест' : 'Пройти тест'}</a>
           <a class="button secondary" href="#science">Как устроен тест</a>
           ${state ? '<button class="text-button" data-reset>Начать заново</button>' : ''}
         </div>
       </div>
-      <div class="hero-visual">
-        <div class="visual-title"><span class="tile-icon">${icon('target')}</span><div><strong>Карта факторов</strong><small>Пример языкового профиля</small></div></div>
-        ${chart([80, 75, 59, 89, 70, 68], true)}
+      <div class="hero-visual" data-visual>
+        <svg class="birds" viewBox="0 0 145 79" fill="currentColor" aria-hidden="true">
+          <defs><path id="wing" d="M0 0Q10 -1 16 6Q23 -2 34 -2Q24 1 16 10Q11 4 0 0"/></defs>
+          <use href="#wing" transform="translate(6 44) rotate(-8) scale(.73)"/>
+          <use href="#wing" transform="translate(54 17) rotate(9)"/>
+          <use href="#wing" transform="translate(114 10) rotate(-14) scale(.54)"/>
+          <use href="#wing" transform="translate(95 49) rotate(4) scale(.43)"/>
+        </svg>
+        <div class="map" role="img" aria-label="${mapTitle}" title="${mapTitle}">
+          ${chart(values, true)}
+          ${factors.map(factor => {
+            const label = profile && factor.id === 'anxiety' ? 'Спокойствие' : factor.short;
+            return '<span class="map-label">' + icon(factor.icon) + label + '</span>';
+          }).join('')}
+        </div>
+      </div>
       </div>
     </section>
-    <div class="facts" aria-label="О тесте">
-      <div>${icon('list')} <span><strong>36 утверждений</strong><small>6 факторов обучения</small></span></div>
-      <div>${icon('clock')} <span><strong>Около 7–10 минут</strong><small>В удобном для вас темпе</small></span></div>
-      <div>${icon('lock')} <span><strong>Ответы на устройстве</strong><small>Прогресс хранится в браузере</small></span></div>
-    </div>
-    <section class="section">
-      <h2>Что оценивает тест</h2>
+    <section class="section overview wrap">
+      <h2>Что оценивает тест</h2><p class="overview-lead">Шесть факторов складываются в ваш языковой профиль. Ответы остаются на вашем устройстве.</p>
       <div class="factor-grid">${factors.map(factor => '<article class="card factor"><span class="tile-icon">' + icon(factor.icon) +
         '</span><h3>' + factor.name + '</h3><p>' + factor.intro + '</p></article>').join('')}</div>
     </section>
-    <section class="science-banner card"><span class="tile-icon">${icon('book')}</span><div><h2>Научная основа</h2><p>В авторском опроснике использованы концепции мотивации, самоэффективности, языковой тревожности, саморегуляции и настойчивости. По ответам вы получите рекомендации и план практики на 30 дней.</p></div><a href="#science" class="button secondary">Методика и источники</a></section>`;
+    <section class="science-banner wrap"><span class="tile-icon">${icon('book')}</span><div><h2>Научная основа</h2><p>В авторском опроснике использованы концепции мотивации, самоэффективности, языковой тревожности, саморегуляции и настойчивости. По ответам вы получите рекомендации и план практики на 30 дней.</p></div><a href="#science" class="button secondary">Методика и источники</a></section>`;
 }
 
 function quiz() {
@@ -160,7 +173,7 @@ function quiz() {
       </fieldset>
       <div class="quiz-controls"><button class="button secondary" type="button" data-prev ${position === 0 ? 'disabled' : ''}>Назад</button><button class="button primary" type="submit" ${answers[position] === null ? 'disabled' : ''}>${position === order.length - 1 ? 'Показать результат' : 'Далее'}</button></div>
     </form>
-    <div class="quiz-bottom"><span data-storage role="status">${persistent ? 'Прогресс сохраняется в этом браузере' : 'Хранилище браузера недоступно. Прогресс сохранится до закрытия или обновления страницы.'}</span><button class="text-button" data-reset>Начать заново</button></div>
+    <div class="quiz-bottom"><span data-storage role="status">${persistent ? 'Ответы сохраняются в этом браузере' : 'Хранилище браузера недоступно. Прогресс сохранится до закрытия или обновления страницы.'}</span><button class="text-button" data-reset>Начать заново</button></div>
   </section>`;
 }
 
@@ -243,6 +256,8 @@ function render(focus = true) {
   if (route === 'test' && !state) start();
   const page = { home, test: state?.completed ? results : quiz, results: state?.completed ? results : home, science, about };
   const key = Object.hasOwn(page, route) ? route : 'home';
+  main.className = page[key] === home ? 'landing' : 'wrap inner';
+  main.dataset.page = page[key].name;
   main.innerHTML = page[key]();
   const titles = { home: 'ваш языковой профиль', test: state?.completed ? 'результаты' : 'тест', results: 'результаты', science: 'научная основа', about: 'о проекте' };
   document.title = 'LinguaProfile — ' + titles[key];
@@ -331,3 +346,4 @@ for (const eventName of ['focusin', 'pointerover']) {
 }
 addEventListener('hashchange', () => render());
 render(false);
+
